@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Watch the change · Teruns Live Video Lab</title>
+<style>
+*{box-sizing:border-box}body{background:#eef1ec;color:#11392f;font:16px/1.45 system-ui;margin:0 auto;padding:clamp(12px,3vw,36px);max-width:950px}header,footer,.bar,.actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}header{font-size:14px;font-weight:700}a{color:#125c45;text-underline-offset:4px}h1{font-size:clamp(26px,4.6vw,44px);letter-spacing:-.045em;margin:18px 0 8px;line-height:1.16}p{margin:8px 0 16px}button,select{font:inherit;border-radius:10px;border:1px solid #c2cfc5;background:white;color:inherit;min-height:45px;padding:8px 15px;cursor:pointer;font-weight:600}button:disabled{opacity:.55;cursor:default}#go{background:#c8fa85;border:0;color:#12362b}select{max-width:100%;font-size:15px}
+#stage{background:#0c332e;border-radius:22px;padding:clamp(15px,3vw,28px);color:#efffe9;margin:12px 0;box-shadow:0 12px 26px #244f3412}#row{display:flex;align-items:center;justify-content:space-around;gap:10px;min-height:clamp(150px,26vw,235px);padding:20px 0}#row>div{flex:1;text-align:center;min-width:0}#row small{display:block;font-size:clamp(13px,2vw,19px);margin-bottom:9px;color:#cee7dd}#row b{font:700 clamp(24px,6vw,60px)/1.2 system-ui;display:block;background:#1f5047;padding:14px 0;border-radius:14px;font-variant-numeric:tabular-nums}.bar{color:#b3d7ce;font-size:14px;font-weight:600}#row b.on{color:#11392f;background:#c8fa85}#row b.off{background:#f2b658;color:#482900}#stage button{background:#1e5048;color:#fff;border-color:#548277}.actions{justify-content:flex-start}.note{padding:14px 18px;border-radius:13px;background:white;margin:15px 0}.note strong{font-size:14px;color:#486455}#answer{border-top:1px solid #c9dbd4;padding-top:12px}footer{font-size:14px;margin-top:20px}#note{font-size:14px;color:#42665b}.note p{margin:5px 0 8px}@media(max-width:460px){#stage{border-radius:15px}#stage button{font-size:14px;padding:6px 12px}header{gap:5px}#row{gap:6px}.actions{gap:6px}}@media(prefers-reduced-motion:no-preference){#row b{transition:background .2s,color .2s}}
+</style>
+<header><span>TERUNS　/　LIVE VIDEO LAB</span><select id="scene" aria-label="Practice scene"><option>01 · Follow the token</option><option>02 · Spot the edit</option><option>03 · Read a live score</option><option>04 · Wait for the cue</option></select></header>
+<main>
+<h1 id="headline">Can you follow the green tile?</h1>
+<p id="note">Read the prompt aloud. Point a camera at the board, or just watch it yourself. Each run takes eight seconds.</p>
+<div id="stage">
+<div class="bar"><span id="label"></span><span id="clock" role="status">Ready</span></div>
+<div id="row"></div>
+<div class="actions"><button id="go">Start</button><button id="pause" disabled>Pause</button><button id="reset">Reset</button></div>
+</div>
+<div class="note"><strong>ASK BEFORE STARTING</strong><p id="prompt"></p>
+<button id="show" aria-expanded="false" aria-controls="answer">Check answer</button><p id="answer" hidden></p></div>
+</main>
+<footer><span>Fictional data · No camera or microphone access</span><a href="https://teruns.com/screenshot-launch?utm_source=github&amp;utm_medium=live_lab&amp;utm_campaign=screenshot_launch&amp;utm_content=screenshot-launch">Turn screenshots into a demo ↗</a></footer>
+<script>
+const $=id=>document.getElementById(id);
+const scenes=[
+ ['Can you follow the green tile?','TRACK THE TILE',['Left','Middle','Right'],[[1,0,0],[0,0,1],[0,1,0],[1,0,0]],'Name each position of the green tile in order. Include the starting position and wait until the end.','Left → right → middle → left. There are three moves.'],
+ ['Which number changed twice?','PACKING DESK',['Box A','Box B','Box C'],[[27,41,15],[27,47,15],[29,47,15],[29,43,15]],'Which box changes twice? Say all three distinct numbers for that box in the order you see them.','Box B changes twice, from 41 to 47 to 43. Box A changes once.'],
+ ['When does the lead change?','SCOREBOARD',['North','South'],[[6,4],[6,6],[6,8],[7,8]],'Tell me when the lead changes. Do not count a tie as a lead. Say the final score in team order.','South first leads at 6–8, after a 6–6 tie. The final score is North 7, South 8.'],
+ ['Can you wait for the signal?','DISPATCH',['Gate','Code'],[['Wait','72'],['Wait','36'],['Go','91'],['Wait','25']],'Only say the code visible while the gate reads Go. Ignore every other code.','91. The other codes appeared during Wait.']
+];
+let tick=0,timer=null,scene=0;
+function stop(){clearInterval(timer);timer=null}
+function render(){
+ const [h,l,labels,frames,p,a]=scenes[scene],frame=frames[Math.min(3,Math.floor(tick/2))];
+ $('headline').textContent=h;$('label').textContent=l;$('prompt').textContent=p;$('answer').textContent=a;
+ $('row').replaceChildren(...frame.map((v,i)=>{
+   const box=document.createElement('div'),small=document.createElement('small'),b=document.createElement('b');
+   small.textContent=labels[i];b.textContent=scene===0?(v?'●':'·'):String(v);
+   b.className=(scene===0&&v===1)||v==='Go'?'on':v==='Wait'?'off':'';
+   box.append(small,b);return box
+ }));
+ $('clock').textContent=tick===8?'Done':(!timer&&tick===0?'Ready':(timer?'':'Paused · ')+tick+' / 8 s');
+ $('pause').disabled=!timer;$('go').disabled=!!timer;
+ $('go').textContent=tick===8?'Replay':tick>0&&!timer?'Resume':'Start'
+}
+function hide(){$('answer').hidden=true;$('show').setAttribute('aria-expanded','false');$('show').textContent='Check answer'}
+function reset(){stop();tick=0;hide();render()}
+$('scene').onchange=()=>{scene=$('scene').selectedIndex;reset()};
+$('go').onclick=()=>{if(timer)return;if(tick===8)tick=0;hide();timer=setInterval(()=>{tick++;if(tick>=8)stop();render()},1000);render()};
+$('pause').onclick=()=>{stop();render()};$('reset').onclick=reset;
+$('show').onclick=()=>{if(!$('answer').hidden)return hide();$('answer').hidden=false;$('show').setAttribute('aria-expanded','true');$('show').textContent='Hide answer'};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&timer){stop();render()}});
+reset()
+</script>
+</html>
